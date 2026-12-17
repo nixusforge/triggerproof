@@ -1,0 +1,22 @@
+# Trigger tests for the write-trigger-tests skill itself.
+runs = 3
+min_trigger_rate = 0.8
+max_false_rate = 0.2
+
+should_trigger = [
+  "My deploy skill never seems to get used by the agent. Can you figure out why?",
+  "Write trigger tests for the skill in skills/pdf-tools",
+  "How do I check that my SKILL.md description actually makes the agent pick it up?",
+  "This skill keeps firing on stuff it has nothing to do with, help me tighten it",
+  "Claude keeps ignoring the skill I wrote for our release checklist",  # held out in round 1
+  "Is there a way to measure how often my agent actually uses each of my skills?",  # held out: written before round 2
+]
+
+should_not_trigger = [
+  "Write unit tests for the parse_date function in utils.py",
+  "Create a new skill that summarizes meeting notes",
+  "Why is my GitHub Actions workflow not triggering on pull requests?",
+  "What's a good name for a cat?",
+  "My cron job isn't firing at midnight, what's wrong?",  # held out in round 1, tuned on in round 2
+  "My Zapier zap fires twice for every new email, how do I fix it?",  # held out: written before round 2
+]

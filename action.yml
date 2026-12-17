@@ -1,0 +1,54 @@
+name: triggerproof
+description: Prove your agent skills actually trigger. Runs SKILL.md trigger tests against Claude Code.
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  path:
+    description: A skill folder, or a folder containing skills.
+    default: "."
+  model:
+    description: Model for the agent. haiku is the cheapest.
+    default: haiku
+  runs:
+    description: Override the runs per prompt set in each triggers.toml.
+    default: ""
+  check-only:
+    description: Set to "true" to run only the free static checks (no API key needed).
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install triggerproof
+      shell: bash
+      run: pip install "$GITHUB_ACTION_PATH"
+    - name: Static checks
+      shell: bash
+      env:
+        TP_PATH: ${{ inputs.path }}
+      run: triggerproof check "$TP_PATH"
+    - name: Install Claude Code
+      if: inputs.check-only != 'true'
+      shell: bash
+      run: npm install -g @anthropic-ai/claude-code
+    - name: Trigger tests
+      if: inputs.check-only != 'true'
+      shell: bash
+      env:
+        TP_PATH: ${{ inputs.path }}
+        TP_MODEL: ${{ inputs.model }}
+        TP_RUNS: ${{ inputs.runs }}
+      run: |
+        if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+          echo "::error::Set ANTHROPIC_API_KEY in the step's env (from a repository secret) to run trigger tests."
+          exit 2
+        fi
+        args=(run "$TP_PATH" --quiet)
+        [ -n "$TP_MODEL" ] && args+=(--model "$TP_MODEL")
+        [ -n "$TP_RUNS" ] && args+=(--runs "$TP_RUNS")
+        triggerproof "${args[@]}"

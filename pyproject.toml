@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "triggerproof"
+version = "0.1.0"
+description = "Prove your agent skills actually trigger: repeatable trigger tests for SKILL.md files."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["agent-skills", "skill-md", "claude-code", "testing", "evals", "llm"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+  "Environment :: Console",
+]
+
+[project.urls]
+Homepage = "https://github.com/nixusforge/triggerproof"
+
+[project.scripts]
+triggerproof = "triggerproof.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
