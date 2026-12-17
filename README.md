@@ -121,7 +121,7 @@ markdown summary is written to the job summary automatically.
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: nixusforge/triggerproof@v0.1.0
+- uses: nixusforge/triggerproof@main
   with:
     path: skills
     model: haiku
