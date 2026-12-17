@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from triggerproof import cli  # noqa: E402
+from triggerproof.diff import (FIXED, REGRESSED, ReportError, compare, diff_report,  # noqa: E402
+                               has_regressions, load_report, skipped_skills)
 from triggerproof.adapters import ClaudeCodeAdapter, Observation, ScriptedAdapter, parse_stream  # noqa: E402
 from triggerproof.report import json_report, markdown_report, text_report  # noqa: E402
 from triggerproof.runner import SHOULD, SHOULD_NOT, run_skill  # noqa: E402
@@ -387,6 +389,99 @@ class CliTests(unittest.TestCase):
     def test_missing_path_and_bad_runs(self):
         self.assertEqual(run_cli("check", str(self.root / "nope"))[0], 2)
         self.assertEqual(run_cli("run", str(self.root), "--runs", "50")[0], 2)
+
+
+    def test_help_lists_every_command(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit):
+            cli.main(["--help"])
+        for command in ("check", "run", "init", "diff"):
+            self.assertIn(command, out.getvalue())
+
+    def test_init_on_a_folder_without_skill_md_is_a_usage_error(self):
+        self.assertEqual(run_cli("init", str(self.root))[0], 2)
+        self.assertFalse((self.root / "triggers.toml").exists())
+
+    def test_check_finds_collisions_across_skills(self):
+        make_skill(self.root, "quiz-a", "Quiz the user on flashcards. Use when the user says quiz me on my flashcards.")
+        make_skill(self.root, "quiz-b", "Quiz the user on flashcards. Use when the user says quiz me on my flashcards.")
+        code, out, _ = run_cli("check", str(self.root))
+        self.assertEqual(code, 0)  # overlap is a warning, not an error
+        self.assertIn("description overlaps 100% with 'quiz-b'", out)
+
+
+FIXTURES = ROOT / "tests" / "fixtures"
+
+
+def report_for(target, script, spec, path: Path) -> Path:
+    r = run_skill(target, [target], spec, ScriptedAdapter(script))
+    path.write_text(json_report([r]), encoding="utf-8")
+    return path
+
+
+class DiffTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.target = load_skill(make_skill(self.root, "target"))
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_real_reports_show_the_fixes_and_no_regressions(self):
+        """Round 0 vs round 2 of tuning build-curriculum, recorded from real Claude Code runs."""
+        old, new = load_report(FIXTURES / "report_round0.json"), load_report(FIXTURES / "report_round2.json")
+        changes = compare(old, new)
+        self.assertEqual(sum(c.status == FIXED for c in changes), 3)
+        self.assertFalse(has_regressions(changes))
+        self.assertEqual(skipped_skills(old, new), ["study-session"])
+        self.assertIn("study-session: only in one report", diff_report(changes, skipped_skills(old, new)))
+
+    def test_real_reports_catch_a_regression(self):
+        """Round 1 of tuning write-trigger-tests fixed two prompts and broke one."""
+        changes = compare(load_report(FIXTURES / "report_self_round0.json"),
+                          load_report(FIXTURES / "report_self_round1.json"))
+        broke = [c for c in changes if c.status == REGRESSED]
+        self.assertEqual(len(broke), 1)
+        self.assertIn("SKILL.md", broke[0].prompt)
+        self.assertEqual((broke[0].old_rate, broke[0].new_rate), ("2/2", "0/3"))
+        code, out, _ = run_cli("diff", str(FIXTURES / "report_self_round0.json"),
+                               str(FIXTURES / "report_self_round1.json"))
+        self.assertEqual(code, 1)
+        self.assertIn("1 regressed", out)
+
+    def test_added_removed_and_error_runs(self):
+        old = report_for(self.target, {"a": [obs("target")] * 2, "b": [obs("target")] * 2},
+                         TriggerSpec(should_trigger=["a", "b"], runs=2), self.root / "old.json")
+        new = report_for(self.target, {"a": [obs("target"), obs(error="x")], "c": [obs(), obs()]},
+                         TriggerSpec(should_trigger=["a", "c"], runs=2), self.root / "new.json")
+        changes = {c.prompt: c for c in compare(load_report(old), load_report(new))}
+        self.assertEqual(changes["a"].new_rate, "1/1")  # the errored run is left out of the rate
+        self.assertEqual(changes["b"].status, "removed")
+        self.assertEqual(changes["c"].status, "new")
+        self.assertFalse(changes["c"].new_passed)
+        code, out, _ = run_cli("diff", str(old), str(new))
+        self.assertEqual(code, 0)
+        self.assertIn("new, FAILING", out)
+
+    def test_whitespace_changes_in_a_prompt_still_match(self):
+        a = report_for(self.target, {"quiz  me\nnow": [obs("target")]},
+                       TriggerSpec(should_trigger=["quiz  me\nnow"], runs=1), self.root / "a.json")
+        b = report_for(self.target, {"quiz me now": [obs()]},
+                       TriggerSpec(should_trigger=["quiz me now"], runs=1), self.root / "b.json")
+        changes = compare(load_report(a), load_report(b))
+        self.assertEqual([c.status for c in changes], [REGRESSED])
+
+    def test_bad_input_is_a_usage_error(self):
+        junk = self.root / "junk.json"
+        junk.write_text("not json", encoding="utf-8")
+        wrong = self.root / "wrong.json"
+        wrong.write_text('{"hello": 1}', encoding="utf-8")
+        with self.assertRaises(ReportError):
+            load_report(wrong)
+        for args in ((junk, junk), (wrong, wrong), (self.root / "missing.json", junk)):
+            code, _, err = run_cli("diff", *map(str, args))
+            self.assertEqual(code, 2, err)
+            self.assertIn("error:", err)
 
 
 if __name__ == "__main__":

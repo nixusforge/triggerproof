@@ -1,0 +1,206 @@
+{
+  "summary": {
+    "skills": 2,
+    "skills_passed": 1,
+    "prompts": 16,
+    "prompts_passed": 13
+  },
+  "skills": [
+    {
+      "skill": "build-curriculum",
+      "agent": "claude-code",
+      "passed": false,
+      "cost_usd": null,
+      "prompts": [
+        {
+          "prompt": "Make me a 6 week plan to learn Spanish",
+          "expect": "trigger",
+          "runs": 2,
+          "fired": 1,
+          "rate": 0.5,
+          "passed": false,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "I want to get good at statistics for data science, where do I start and in what order?",
+          "expect": "trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": false,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Build a syllabus for learning React with about 5 hours a week",
+          "expect": "trigger",
+          "runs": 2,
+          "fired": 2,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "How should I learn linear algebra in 8 weeks?",
+          "expect": "trigger",
+          "runs": 2,
+          "fired": 1,
+          "rate": 0.5,
+          "passed": false,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Quiz me on my flashcards",
+          "expect": "no_trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {
+            "study-session": 2
+          },
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Explain what an eigenvalue is",
+          "expect": "no_trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Fix the failing test in my repo",
+          "expect": "no_trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Translate this sentence into French",
+          "expect": "no_trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        }
+      ]
+    },
+    {
+      "skill": "study-session",
+      "agent": "claude-code",
+      "passed": true,
+      "cost_usd": null,
+      "prompts": [
+        {
+          "prompt": "Quiz me on my flashcards",
+          "expect": "trigger",
+          "runs": 2,
+          "fired": 2,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Let's review the cards that are due today",
+          "expect": "trigger",
+          "runs": 2,
+          "fired": 2,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "I have 15 minutes, test me on what I learned yesterday",
+          "expect": "trigger",
+          "runs": 2,
+          "fired": 2,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Start a study session on my linear algebra deck",
+          "expect": "trigger",
+          "runs": 2,
+          "fired": 2,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Make me a 6 week plan to learn Spanish",
+          "expect": "no_trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {
+            "build-curriculum": 1
+          },
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "What is spaced repetition and why does it work?",
+          "expect": "no_trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Write a Python function that shuffles a list",
+          "expect": "no_trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Recommend a good book about habits",
+          "expect": "no_trigger",
+          "runs": 2,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        }
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@
     triggerproof check PATH              free static checks (no agent calls)
     triggerproof run PATH [options]      run trigger tests against a real agent
     triggerproof init SKILL_DIR          write a starter triggers.toml
+    triggerproof diff OLD.json NEW.json  what a change fixed and what it broke
 
 Exit codes: 0 all passed, 1 a check or test failed, 2 usage or setup error.
 """
@@ -17,6 +18,8 @@ from typing import List, Optional, Sequence
 
 from . import __version__
 from .adapters import ADAPTERS, AdapterError
+from .diff import (ReportError, compare, diff_report, has_regressions, load_report,
+                   skipped_skills)
 from .report import json_report, markdown_report, text_report
 from .runner import run_skill
 from .skill import (Finding, Skill, SkillError, check_overlaps, check_skill, discover,
@@ -122,6 +125,13 @@ def cmd_init(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_diff(args: argparse.Namespace) -> int:
+    old, new = load_report(Path(args.old)), load_report(Path(args.new))
+    changes = compare(old, new)
+    print(diff_report(changes, skipped_skills(old, new)))
+    return EXIT_FAIL if has_regressions(changes) else EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="triggerproof",
                                 description="Prove your agent skills actually trigger.")
@@ -151,6 +161,11 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("skill_dir")
     i.add_argument("--force", action="store_true", help="overwrite an existing triggers.toml")
     i.set_defaults(func=cmd_init)
+
+    d = sub.add_parser("diff", help="compare two JSON reports: what got fixed, what broke")
+    d.add_argument("old", help="report from before the change (from run --json)")
+    d.add_argument("new", help="report from after the change")
+    d.set_defaults(func=cmd_diff)
     return p
 
 
@@ -161,7 +176,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return EXIT_USAGE
     try:
         return args.func(args)
-    except (SkillError, SpecError, AdapterError, OSError) as exc:
+    except (SkillError, SpecError, AdapterError, ReportError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE
 

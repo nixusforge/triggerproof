@@ -1,0 +1,163 @@
+{
+  "summary": {
+    "skills": 1,
+    "skills_passed": 0,
+    "prompts": 13,
+    "prompts_passed": 12
+  },
+  "skills": [
+    {
+      "skill": "build-curriculum",
+      "agent": "claude-code",
+      "passed": false,
+      "cost_usd": null,
+      "prompts": [
+        {
+          "prompt": "Make me a 6 week plan to learn Spanish",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "I want to get good at statistics for data science, where do I start and in what order?",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Build a syllabus for learning React with about 5 hours a week",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "How should I learn linear algebra in 8 weeks?",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Where should a complete beginner start with machine learning?",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": false,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Help me prepare for the AWS Solutions Architect exam over the next two months",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "What order should I learn calculus topics in?",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "I start a data engineering job next month. How do I ramp up on SQL?",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Quiz me on my flashcards",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {
+            "study-session": 3
+          },
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Explain what an eigenvalue is",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Fix the failing test in my repo",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Translate this sentence into French",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Summarize chapter 3 of my biology notes",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        }
+      ]
+    }
+  ]
+}

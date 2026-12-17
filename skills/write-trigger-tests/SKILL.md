@@ -59,7 +59,7 @@ Rules for `should_not_trigger`:
 ## 3. Run and read the results
 
 ```bash
-triggerproof run <skill-folder> --model haiku
+triggerproof run <skill-folder> --model haiku --json round0.json
 ```
 
 Start with a cheap model and `--runs 1` while iterating; use the default runs for
@@ -75,7 +75,15 @@ the final check. Each line shows how often the skill fired.
 
 ## 4. Improve the description
 
-Edit only the `description` field, then run again. Good descriptions:
+Edit only the `description` field, then run again with a new `--json` file and
+compare the two rounds:
+
+```bash
+triggerproof diff round0.json round1.json
+```
+
+A rewrite that fixes two prompts can break a third. Treat any "regressed" line as
+a failed round, even if the total went up. Good descriptions:
 
 - start with what the skill does, using concrete verbs and nouns
 - add "Use when ..." with the situations and phrases users actually say

@@ -1,0 +1,130 @@
+{
+  "summary": {
+    "skills": 1,
+    "skills_passed": 0,
+    "prompts": 10,
+    "prompts_passed": 8
+  },
+  "skills": [
+    {
+      "skill": "write-trigger-tests",
+      "agent": "claude-code",
+      "passed": false,
+      "cost_usd": null,
+      "prompts": [
+        {
+          "prompt": "My deploy skill never seems to get used by the agent. Can you figure out why?",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Write trigger tests for the skill in skills/pdf-tools",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "How do I check that my SKILL.md description actually makes the agent pick it up?",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": false,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "This skill keeps firing on stuff it has nothing to do with, help me tighten it",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Claude keeps ignoring the skill I wrote for our release checklist",
+          "expect": "trigger",
+          "runs": 3,
+          "fired": 3,
+          "rate": 1.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Write unit tests for the parse_date function in utils.py",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Create a new skill that summarizes meeting notes",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {
+            "skill-creator": 1
+          },
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "Why is my GitHub Actions workflow not triggering on pull requests?",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "What's a good name for a cat?",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 0,
+          "rate": 0.0,
+          "passed": true,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        },
+        {
+          "prompt": "My cron job isn't firing at midnight, what's wrong?",
+          "expect": "no_trigger",
+          "runs": 3,
+          "fired": 1,
+          "rate": 0.3333333333333333,
+          "passed": false,
+          "fired_instead": {},
+          "errors": [],
+          "skill_not_loaded": false
+        }
+      ]
+    }
+  ]
+}

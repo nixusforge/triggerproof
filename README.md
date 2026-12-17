@@ -2,6 +2,12 @@
 
 **Prove your agent skills actually trigger.**
 
+> **In plain words:** an agent skill is a folder of instructions (a `SKILL.md`)
+> that an AI agent such as Claude Code loads when a task needs it. The agent
+> decides whether to load it from one short description. If that description is
+> off, the skill sits unused or fires on the wrong requests, and nothing tells you.
+> triggerproof tests that decision, the way unit tests check a function.
+
 A skill only helps if the agent loads it at the right moment. When Vercel tested a
 docs skill in their agent evals, the skill [was never invoked in 56% of cases](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals),
 and adding it gave no improvement over having no docs at all. They also found that
@@ -40,6 +46,30 @@ triggerproof init skills/my-skill       # writes skills/my-skill/triggers.toml
 triggerproof check skills               # free static checks, no agent calls
 triggerproof run skills --model haiku   # live trigger tests
 ```
+
+### Before and after a change
+
+Save a report before you edit a description, run again after, and compare:
+
+```bash
+triggerproof run skills --json before.json
+# edit the description
+triggerproof run skills --json after.json
+triggerproof diff before.json after.json   # exit 1 if anything regressed
+```
+
+```
+write-trigger-tests
+  regressed      fire         2/2 -> 0/3   How do I check that my SKILL.md description actually ...
+  fixed          fire         0/2 -> 3/3   My deploy skill never seems to get used by the agent....
+  fixed          fire         1/2 -> 3/3   This skill keeps firing on stuff it has nothing to do...
+  new, FAILING   stay quiet     - -> 1/3   My cron job isn't firing at midnight, what's wrong?
+  still passing  stay quiet   0/2 -> 0/3   Write unit tests for the parse_date function in utils.py
+
+2 fixed, 1 regressed, 2 new, 0 removed
+```
+
+<sub>Real output, trimmed: the first rewrite of this repo's own skill fixed two prompts and quietly broke one. Without the diff, it would have looked like a win.</sub>
 
 ### triggers.toml
 
