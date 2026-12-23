@@ -24,7 +24,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from triggerproof import cli  # noqa: E402
 from triggerproof.diff import (FIXED, REGRESSED, ReportError, compare, diff_report,  # noqa: E402
                                has_regressions, load_report, skipped_skills)
-from triggerproof.adapters import ClaudeCodeAdapter, Observation, ScriptedAdapter, parse_stream  # noqa: E402
+from triggerproof.adapters import (AntigravityAdapter, ClaudeCodeAdapter, CodexAdapter, Observation,  # noqa: E402
+                                   ScriptedAdapter, parse_antigravity, parse_codex, parse_stream)  # noqa: E402
 from triggerproof.report import json_report, markdown_report, text_report  # noqa: E402
 from triggerproof.runner import SHOULD, SHOULD_NOT, run_skill  # noqa: E402
 from triggerproof.skill import (SkillError, check_overlaps, check_skill, discover,  # noqa: E402
@@ -275,7 +276,9 @@ if "quiz" in prompt.lower():
     print(json.dumps({"type": "assistant", "message": {"content": [block]}}), flush=True)
     time.sleep(30)  # a real agent keeps going; triggerproof must stop it
 print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "ok"}]}}))
-print(json.dumps({"type": "result", "subtype": "success", "total_cost_usd": 0.002}))
+print(json.dumps({"type": "result", "subtype": "success", "total_cost_usd": 0.002}), flush=True)
+if os.environ.get("FAKE_MODE") == "slow-exit":
+    time.sleep(30)
 '''
 
 
@@ -323,6 +326,15 @@ class ClaudeAdapterTests(unittest.TestCase):
         o = ClaudeCodeAdapter(timeout=1).run("anything", [self.skill])
         self.assertIn("timed out", o.error)
 
+    def test_slow_exit_after_the_result_is_not_an_error(self):
+        os.environ["FAKE_MODE"] = "slow-exit"
+        o = ClaudeCodeAdapter(timeout=20, exit_grace=0.5).run("Write a haiku", [self.skill])
+        self.assertIsNone(o.error)
+        self.assertEqual(o.skills_invoked, [])
+
+    def test_connected_apps_are_left_out(self):
+        self.assertIn("--strict-mcp-config", ClaudeCodeAdapter().command("hi"))
+
     def test_failure_surfaces_stderr(self):
         os.environ["FAKE_MODE"] = "fail"
         o = ClaudeCodeAdapter(timeout=20).run("anything", [self.skill])
@@ -339,6 +351,47 @@ class ClaudeAdapterTests(unittest.TestCase):
         data = json.loads(report.read_text())
         self.assertEqual(data["summary"]["prompts_passed"], 2)
         self.assertIn("✅", summary.read_text())
+
+
+class OtherAgentTests(unittest.TestCase):
+    """Codex and Antigravity load a skill by opening its SKILL.md."""
+
+    def codex(self, *commands, end="turn.completed", **extra):
+        ev = [{"type": "item.started", "item": {"type": "command_execution", "command": c}} for c in commands]
+        return [json.dumps(e) for e in ev + [{"type": end, **extra}]]
+
+    def agy(self, *params, error=""):
+        ev = [{"event": "step_update", "step_update": {"step_type": "tool", "state": "ACTIVE",
+                                                       "tool_info": {"parameters": p}}} for p in params]
+        return [json.dumps(e) for e in ev + [{"event": "result", "result": {"error": error}}]]
+
+    def test_codex_opens_a_skill(self):
+        stopped = []
+        o = parse_codex(self.codex("ls", "bash -lc 'sed -n 1,200p /x/.agents/skills/undo/SKILL.md'"),
+                        on_stop=lambda: stopped.append(1))
+        self.assertEqual((o.skills_invoked, stopped), (["undo"], [1]))
+
+    def test_looking_at_every_skill_is_not_a_choice(self):
+        o = parse_codex(self.codex("cat skills/undo/SKILL.md skills/prove-it/SKILL.md", "cat skills/*/SKILL.md"))
+        self.assertEqual(o.skills_invoked, [])
+        self.assertTrue(o.finished)
+
+    def test_codex_error(self):
+        o = parse_codex(self.codex(end="turn.failed", error={"message": "usage limit"}))
+        self.assertIn("usage limit", o.error)
+
+    def test_antigravity_opens_a_skill(self):
+        o = parse_antigravity(self.agy({"CommandLine": "ls"}, {"Path": "/x/.agents/skills/undo/SKILL.md"}))
+        self.assertEqual(o.skills_invoked, ["undo"])
+
+    def test_antigravity_quiet_and_error(self):
+        self.assertEqual(parse_antigravity(self.agy({"Path": "/x/notes.md"})).skills_invoked, [])
+        self.assertIn("timed out", parse_antigravity(self.agy(error="timed out")).error)
+
+    def test_both_run_read_only_on_the_shared_skills_folder(self):
+        self.assertIn("read-only", CodexAdapter().command("hi"))
+        self.assertIn("--sandbox", AntigravityAdapter().command("hi"))
+        self.assertEqual({CodexAdapter.skills_dir, AntigravityAdapter.skills_dir}, {".agents/skills"})
 
 
 def run_cli(*argv):

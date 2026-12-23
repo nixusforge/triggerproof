@@ -1,12 +1,14 @@
 """Agent adapters: run one prompt and report which skills the agent loaded.
 
 Each adapter sets up an isolated workspace with the skills under test, sends
-the prompt, and returns an Observation. Only Claude Code is supported today.
+the prompt, and returns an Observation. Claude Code, Codex CLI and Antigravity
+CLI are supported.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -25,6 +27,7 @@ class Observation:
     tool_calls: int = 0
     error: Optional[str] = None
     cost_usd: Optional[float] = None
+    finished: bool = False  # the agent sent its final result
 
     def fired(self, name: str) -> bool:
         return name in self.skills_invoked
@@ -77,6 +80,7 @@ def parse_stream(lines: Iterable[str], max_tool_calls: int = 6,
                         on_stop()
                     return obs
         elif kind == "result":
+            obs.finished = True
             cost = event.get("total_cost_usd")
             if isinstance(cost, (int, float)):
                 obs.cost_usd = float(cost)
@@ -86,43 +90,114 @@ def parse_stream(lines: Iterable[str], max_tool_calls: int = 6,
     return obs
 
 
+_SKILL_FILE = re.compile(r"([A-Za-z0-9._-]+)[/\\\\]+SKILL\.md")
+
+
+def _opened_skill(text: object) -> Optional[str]:
+    """The skill whose SKILL.md a command or path opens, if it is exactly one.
+
+    A listing such as `cat skills/*/SKILL.md` or a command that names several
+    skills is the agent looking around, not choosing.
+    """
+    names = set(_SKILL_FILE.findall(text)) if isinstance(text, str) else set()
+    return names.pop() if len(names) == 1 else None
+
+
+def _watch(obs: Observation, text: object, max_tool_calls: int,
+           on_stop: Optional[Callable[[], None]]) -> bool:
+    """Count one tool call. True when the run has answered the question."""
+    obs.tool_calls += 1
+    name = _opened_skill(text)
+    if name:
+        obs.skills_invoked.append(name)
+    if name or obs.tool_calls >= max_tool_calls:
+        if on_stop:
+            on_stop()
+        return True
+    return False
+
+
+def _events(lines: Iterable[str]) -> Iterable[dict]:
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict):
+            yield event
+
+
+def parse_codex(lines: Iterable[str], max_tool_calls: int = 6,
+                on_stop: Optional[Callable[[], None]] = None) -> Observation:
+    """Read `codex exec --json` events. Codex loads a skill by opening its SKILL.md."""
+    obs = Observation()
+    for event in _events(lines):
+        kind = event.get("type")
+        item = event.get("item") or {}
+        if kind == "item.started" and item.get("type") == "command_execution":
+            if _watch(obs, item.get("command"), max_tool_calls, on_stop):
+                return obs
+        elif kind == "turn.failed":
+            obs.error = f"agent reported an error: {(event.get('error') or {}).get('message')}"
+            return obs
+        elif kind == "turn.completed":
+            obs.finished = True
+            return obs
+    return obs
+
+
+def parse_antigravity(lines: Iterable[str], max_tool_calls: int = 6,
+                      on_stop: Optional[Callable[[], None]] = None) -> Observation:
+    """Read `agy -p --output-format stream-json` events. A skill loads when its SKILL.md is read."""
+    obs = Observation()
+    for event in _events(lines):
+        step = event.get("step_update") or {}
+        if step.get("step_type") == "tool" and step.get("state") == "ACTIVE":
+            args = (step.get("tool_info") or {}).get("parameters") or {}
+            if _watch(obs, args.get("Path") or args.get("CommandLine"), max_tool_calls, on_stop):
+                return obs
+        elif event.get("event") == "result":
+            result = event.get("result") or {}
+            obs.finished = True
+            if result.get("error"):
+                obs.error = f"agent reported an error: {result['error']}"
+            return obs
+    return obs
+
+
 # Tools the agent may not use during a trigger test. The Skill tool stays
 # available; everything that writes, runs commands or reaches the network is off.
 DISALLOWED_TOOLS = "Bash Edit Write NotebookEdit WebFetch WebSearch Agent Read Glob Grep"
 
 
-class ClaudeCodeAdapter:
-    name = "claude-code"
+class CliAdapter:
+    """Runs a command-line agent in a throwaway folder that holds only the skills."""
+
+    name = ""
+    default_binary = ""
+    skills_dir = ".agents/skills"
+    install_hint = ""
+    parse = staticmethod(parse_stream)
 
     def __init__(self, model: Optional[str] = None, timeout: float = 120.0,
-                 max_tool_calls: int = 6, binary: str = "claude"):
+                 max_tool_calls: int = 6, binary: Optional[str] = None,
+                 exit_grace: float = 10.0):
         self.model = model
         self.timeout = timeout
         self.max_tool_calls = max_tool_calls
-        self.binary = binary
+        self.binary = binary or self.default_binary
+        self.exit_grace = exit_grace  # seconds to let the agent close by itself
 
     def check_available(self) -> None:
         if shutil.which(self.binary) is None:
-            raise AdapterError(
-                f"'{self.binary}' was not found on PATH. Install Claude Code "
-                "(npm install -g @anthropic-ai/claude-code) and sign in, or set ANTHROPIC_API_KEY."
-            )
+            raise AdapterError(f"'{self.binary}' was not found on PATH. {self.install_hint}")
 
     def command(self, prompt: str) -> List[str]:
-        cmd = [
-            self.binary, "-p", prompt,
-            "--output-format", "stream-json", "--verbose",
-            "--setting-sources", "project",
-            "--no-session-persistence",
-            "--disallowedTools", DISALLOWED_TOOLS,
-        ]
-        if self.model:
-            cmd += ["--model", self.model]
-        return cmd
+        raise NotImplementedError
 
     def run(self, prompt: str, skills: Sequence[Skill]) -> Observation:
         with tempfile.TemporaryDirectory(prefix="triggerproof-") as tmp:
-            target = Path(tmp) / ".claude" / "skills"
+            target = Path(tmp) / self.skills_dir
             target.mkdir(parents=True)
             for skill in skills:
                 shutil.copytree(skill.path, target / skill.name, dirs_exist_ok=True)
@@ -151,9 +226,9 @@ class ClaudeCodeAdapter:
                 watchdog.start()
                 try:
                     assert proc.stdout is not None
-                    obs = parse_stream(proc.stdout, self.max_tool_calls, on_stop=stop)
+                    obs = self.parse(proc.stdout, self.max_tool_calls, on_stop=stop)
                     try:
-                        proc.wait(timeout=10)
+                        proc.wait(timeout=self.exit_grace)
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait()
@@ -162,16 +237,60 @@ class ClaudeCodeAdapter:
                     if proc.stdout is not None:
                         proc.stdout.close()
 
-                if state["timed_out"] and not obs.skills_invoked:
+                if state["timed_out"] and not obs.skills_invoked and not obs.finished:
                     return Observation(error=f"timed out after {self.timeout:.0f}s",
                                        skills_loaded=obs.skills_loaded)
-                if not state["stopped_early"] and proc.returncode not in (0, None) \
+                if not state["stopped_early"] and not obs.finished and proc.returncode not in (0, None) \
                         and obs.error is None and not obs.skills_invoked:
                     stderr.seek(0)
                     err = stderr.read().strip().splitlines()
                     tail = err[-1] if err else f"exit code {proc.returncode}"
                     obs.error = f"{self.binary} failed: {tail}"
                 return obs
+
+
+class ClaudeCodeAdapter(CliAdapter):
+    name = "claude-code"
+    default_binary = "claude"
+    skills_dir = ".claude/skills"
+    install_hint = ("Install Claude Code (npm install -g @anthropic-ai/claude-code) and sign in, "
+                    "or set ANTHROPIC_API_KEY.")
+
+    def command(self, prompt: str) -> List[str]:
+        cmd = [
+            self.binary, "-p", prompt,
+            "--output-format", "stream-json", "--verbose",
+            "--setting-sources", "project",
+            "--strict-mcp-config",  # leave the user's connected apps out of the test
+            "--no-session-persistence",
+            "--disallowedTools", DISALLOWED_TOOLS,
+        ]
+        if self.model:
+            cmd += ["--model", self.model]
+        return cmd
+
+
+class CodexAdapter(CliAdapter):
+    name = "codex"
+    default_binary = "codex"
+    install_hint = "Install Codex CLI (npm install -g @openai/codex) and sign in."
+    parse = staticmethod(parse_codex)
+
+    def command(self, prompt: str) -> List[str]:
+        cmd = [self.binary, "exec", "--json", "--ephemeral", "--skip-git-repo-check",
+               "--sandbox", "read-only"]
+        return cmd + (["-m", self.model] if self.model else []) + ["--", prompt]
+
+
+class AntigravityAdapter(CliAdapter):
+    name = "antigravity"
+    default_binary = "agy"
+    install_hint = "Install Antigravity CLI and sign in."
+    parse = staticmethod(parse_antigravity)
+
+    def command(self, prompt: str) -> List[str]:
+        cmd = [self.binary, "-p", prompt, "--output-format", "stream-json", "--sandbox"]
+        return cmd + (["--model", self.model] if self.model else [])
 
 
 class ScriptedAdapter:
@@ -194,4 +313,4 @@ class ScriptedAdapter:
         return queue.pop(0)
 
 
-ADAPTERS = {"claude-code": ClaudeCodeAdapter}
+ADAPTERS = {a.name: a for a in (ClaudeCodeAdapter, CodexAdapter, AntigravityAdapter)}

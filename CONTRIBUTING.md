@@ -14,8 +14,8 @@ There are no dependencies to install, and the tests make no network calls.
 
 ## Adding an agent adapter
 
-Adapters for **Codex CLI** and **Gemini CLI** are the most wanted contributions.
-An adapter lives in `src/triggerproof/adapters.py` and needs three things:
+Claude Code, Codex CLI and Antigravity CLI are supported. Adapters for other agents are welcome.
+An adapter lives in `src/triggerproof/adapters.py`. Command-line agents can extend `CliAdapter`. It needs three things:
 
 1. `name`: the value users pass to `--agent`.
 2. `check_available()`: raise `AdapterError` with an install hint if the agent's
